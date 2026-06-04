@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="仕入れ入力">
+<title>仕入れ入力</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', sans-serif; background: #f5f5f0; color: #1a1a1a; min-height: 100vh; padding-bottom: env(safe-area-inset-bottom); }
+
+.app { max-width: 430px; margin: 0 auto; padding: 16px 16px calc(32px + env(safe-area-inset-bottom)); }
+
+.header { display: flex; align-items: center; gap: 10px; padding: 52px 0 20px; }
+.header-icon { width: 38px; height: 38px; background: #fff; border: 0.5px solid #ddd; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 20px; }
+.header h1 { font-size: 18px; font-weight: 600; letter-spacing: -0.3px; }
+
+.section-label { font-size: 11px; font-weight: 600; color: #888; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 8px; margin-top: 22px; }
+
+.category-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.cat-btn { background: #fff; border: 0.5px solid #e0e0e0; border-radius: 12px; padding: 14px 6px; display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer; transition: all 0.15s; -webkit-appearance: none; }
+.cat-btn .icon { font-size: 24px; }
+.cat-btn span { font-size: 12px; color: #666; font-weight: 500; }
+.cat-btn.active { border-color: #1a73e8; background: #e8f0fe; }
+.cat-btn.active span { color: #1a56b0; }
+
+.card { background: #fff; border: 0.5px solid #e0e0e0; border-radius: 12px; overflow: hidden; margin-bottom: 8px; }
+.field-row { display: flex; align-items: center; gap: 12px; padding: 13px 16px; }
+.field-row + .field-row { border-top: 0.5px solid #f0f0f0; }
+.field-icon { font-size: 18px; flex-shrink: 0; width: 22px; text-align: center; }
+.field-inner { flex: 1; min-width: 0; }
+.field-inner label { font-size: 11px; color: #888; display: block; margin-bottom: 2px; }
+.field-inner input, .field-inner select { width: 100%; font-size: 15px; color: #1a1a1a; background: transparent; border: none; outline: none; padding: 0; font-family: inherit; -webkit-appearance: none; }
+.field-inner select { cursor: pointer; }
+.field-inner input::placeholder { color: #bbb; }
+.badge { font-size: 10px; color: #999; background: #f0f0f0; border-radius: 4px; padding: 1px 6px; margin-left: 5px; }
+.psa-badge { font-size: 10px; color: #b45309; background: #fef3c7; border-radius: 4px; padding: 1px 6px; margin-left: 5px; }
+
+.photo-area { background: #fff; border: 0.5px dashed #ccc; border-radius: 12px; padding: 22px 16px; display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer; }
+.photo-area .ph-icon { font-size: 30px; }
+.photo-area .ph-text { font-size: 13px; color: #555; font-weight: 500; }
+.photo-area .ph-sub { font-size: 11px; color: #aaa; }
+.ai-tag { display: inline-flex; align-items: center; gap: 3px; font-size: 10px; color: #1a56b0; background: #e8f0fe; border-radius: 4px; padding: 2px 7px; margin-left: 6px; }
+#photoInput { display: none; }
+
+.preview-img { width: 100%; border-radius: 10px; max-height: 220px; object-fit: cover; display: none; margin-top: 8px; }
+
+.analyzing { display: none; align-items: center; gap: 6px; font-size: 12px; color: #888; margin-top: 8px; padding: 0 4px; }
+.analyzing.show { display: flex; }
+.dot { width: 4px; height: 4px; border-radius: 50%; background: #aaa; animation: blink 1.2s infinite; }
+.dot:nth-child(2) { animation-delay: 0.2s; }
+.dot:nth-child(3) { animation-delay: 0.4s; }
+@keyframes blink { 0%,100%{opacity:0.3} 50%{opacity:1} }
+
+.submit-btn { width: 100%; padding: 16px; background: #1a1a1a; color: #fff; border: none; border-radius: 14px; font-size: 16px; font-weight: 600; cursor: pointer; margin-top: 28px; display: flex; align-items: center; justify-content: center; gap: 8px; font-family: inherit; transition: opacity 0.15s; -webkit-appearance: none; }
+.submit-btn:disabled { opacity: 0.4; }
+.submit-btn:active:not(:disabled) { opacity: 0.75; transform: scale(0.99); }
+
+.toast { position: fixed; bottom: calc(32px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%) translateY(100px); background: #1a1a1a; color: #fff; padding: 12px 22px; border-radius: 24px; font-size: 14px; font-weight: 500; opacity: 0; transition: all 0.3s cubic-bezier(0.34,1.56,0.64,1); white-space: nowrap; z-index: 999; }
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div class="header-icon">📦</div>
+    <h1>仕入れ入力</h1>
+  </div>
+
+  <p class="section-label">カテゴリ</p>
+  <div class="category-grid">
+    <button class="cat-btn active" onclick="setCategory('トレカ', this)">
+      <span class="icon">🃏</span><span>トレカ</span>
+    </button>
+    <button class="cat-btn" onclick="setCategory('スニーカー', this)">
+      <span class="icon">👟</span><span>スニーカー</span>
+    </button>
+    <button class="cat-btn" onclick="setCategory('アパレル', this)">
+      <span class="icon">👕</span><span>アパレル</span>
+    </button>
+  </div>
+
+  <p class="section-label">商品情報</p>
+  <div class="card">
+    <div class="field-row">
+      <span class="field-icon">🏷️</span>
+      <div class="field-inner">
+        <label>商品名</label>
+        <input type="text" id="itemName" placeholder="例）リザードン ex SAR" />
+      </div>
+    </div>
+    <div class="field-row">
+      <span class="field-icon">🔖</span>
+      <div class="field-inner">
+        <label id="codeLabel">商品コード <span class="badge">任意</span></label>
+        <input type="text" id="itemCode" placeholder="例）sv4a-200" />
+      </div>
+    </div>
+    <div class="field-row">
+      <span class="field-icon">⭐</span>
+      <div class="field-inner">
+        <label>状態</label>
+        <select id="itemCondition" onchange="onConditionChange(this.value)"></select>
+      </div>
+    </div>
+  </div>
+
+  <p class="section-label">仕入れ情報</p>
+  <div class="card">
+    <div class="field-row">
+      <span class="field-icon">📅</span>
+      <div class="field-inner">
+        <label>購入日</label>
+        <input type="date" id="purchaseDate" />
+      </div>
+    </div>
+    <div class="field-row">
+      <span class="field-icon">💴</span>
+      <div class="field-inner">
+        <label>仕入れ値</label>
+        <input type="number" id="purchasePrice" placeholder="0" inputmode="numeric" />
+      </div>
+    </div>
+    <div class="field-row">
+      <span class="field-icon">🧾</span>
+      <div class="field-inner">
+        <label>その他手数料 <span class="badge">任意</span></label>
+        <input type="number" id="otherFee" placeholder="0" inputmode="numeric" />
+      </div>
+    </div>
+    <div class="field-row">
+      <span class="field-icon">🏪</span>
+      <div class="field-inner">
+        <label>仕入れ元</label>
+        <select id="purchaseSource">
+          <option value="">選択...</option>
+          <option>メルカリ</option>
+          <option>ヤフオク</option>
+          <option>スニダン</option>
+          <option>カードショップ</option>
+          <option>個人</option>
+          <option>その他</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <p class="section-label">写真 <span class="ai-tag">✨ AI読み取り</span></p>
+  <div class="photo-area" onclick="document.getElementById('photoInput').click()">
+    <span class="ph-icon">📷</span>
+    <span class="ph-text">写真を撮って自動入力</span>
+    <span class="ph-sub">タップしてカメラを起動</span>
+  </div>
+  <div class="analyzing" id="analyzing">
+    <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+    <span>AI解析中...</span>
+  </div>
+  <img id="previewImg" class="preview-img" alt="商品プレビュー" />
+  <input type="file" id="photoInput" accept="image/*" capture="environment" onchange="handlePhoto(this)" />
+
+  <p class="section-label">備考 <span class="badge">任意</span></p>
+  <div class="card">
+    <div class="field-row">
+      <span class="field-icon">📝</span>
+      <div class="field-inner">
+        <input type="text" id="memo" placeholder="メモ（PSA申請予定など）" />
+      </div>
+    </div>
+  </div>
+
+  <button class="submit-btn" id="submitBtn" onclick="submitForm()">
+    ✅ シートに登録する
+  </button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbzbsSLi0N5wBBg8bcjQllsVoIKC3otTe40PQGON0S3wOMCLlhkIMMyW_BItKjKE-tj9/exec';
+let selectedCategory = 'トレカ';
+
+const CONDITIONS = {
+  'トレカ':    ['A','B','C','D','PSA待ち','PSA'],
+  'スニーカー': ['A','B','C'],
+  'アパレル':  ['A','B','C'],
+};
+
+function setCategory(cat, btn) {
+  selectedCategory = cat;
+  document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  updateConditionOptions();
+}
+
+function updateConditionOptions() {
+  const sel = document.getElementById('itemCondition');
+  sel.innerHTML = CONDITIONS[selectedCategory].map(o => `<option value="${o}">${o}</option>`).join('');
+  onConditionChange(sel.value);
+}
+
+function onConditionChange(val) {
+  const lbl = document.getElementById('codeLabel');
+  const inp = document.getElementById('itemCode');
+  if (val === 'PSA') {
+    lbl.innerHTML = 'PSA番号 <span class="psa-badge">PSA</span>';
+    inp.placeholder = '例）12345678';
+  } else {
+    lbl.innerHTML = '商品コード <span class="badge">任意</span>';
+    inp.placeholder = '例）sv4a-200';
+  }
+}
+
+document.getElementById('purchaseDate').value = new Date().toISOString().split('T')[0];
+updateConditionOptions();
+
+function handlePhoto(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const preview = document.getElementById('previewImg');
+    preview.src = e.target.result;
+    preview.style.display = 'block';
+    analyzeImage(e.target.result.split(',')[1]);
+  };
+  reader.readAsDataURL(file);
+}
+
+async function analyzeImage(base64) {
+  document.getElementById('analyzing').classList.add('show');
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 300,
+        messages: [{
+          role: 'user',
+          content: [
+            { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: base64 } },
+            { type: 'text', text: 'この商品画像から以下をJSON形式のみで返してください。他の文字不要。\n{"name":"商品名","code":"型番や商品コード（不明なら空文字）","condition":"A/B/C/D/PSA待ち/PSAのどれか（外観から推定）"}' }
+          ]
+        }]
+      })
+    });
+    const data = await res.json();
+    const text = data.content[0].text.replace(/```json|```/g, '').trim();
+    const parsed = JSON.parse(text);
+    if (parsed.name) document.getElementById('itemName').value = parsed.name;
+    if (parsed.code) document.getElementById('itemCode').value = parsed.code;
+    if (parsed.condition) {
+      const sel = document.getElementById('itemCondition');
+      sel.value = parsed.condition;
+      onConditionChange(parsed.condition);
+    }
+    showToast('✓ AI読み取り完了');
+  } catch(e) {
+    showToast('手動で入力してください');
+  } finally {
+    document.getElementById('analyzing').classList.remove('show');
+  }
+}
+
+async function submitForm() {
+  const name = document.getElementById('itemName').value.trim();
+  const price = document.getElementById('purchasePrice').value;
+  const source = document.getElementById('purchaseSource').value;
+  if (!name) { showToast('商品名を入力してください'); return; }
+  if (!price) { showToast('仕入れ値を入力してください'); return; }
+  if (!source) { showToast('仕入れ元を選択してください'); return; }
+
+  const btn = document.getElementById('submitBtn');
+  btn.disabled = true;
+  btn.textContent = '送信中...';
+
+  const payload = {
+    category: selectedCategory,
+    name,
+    code: document.getElementById('itemCode').value.trim(),
+    condition: document.getElementById('itemCondition').value,
+    purchaseDate: document.getElementById('purchaseDate').value,
+    purchasePrice: parseInt(price) || 0,
+    otherFee: parseInt(document.getElementById('otherFee').value) || 0,
+    source,
+    memo: document.getElementById('memo').value.trim()
+  };
+
+  try {
+    await fetch(GAS_URL, { method: 'POST', body: JSON.stringify(payload) });
+    showToast('✓ シートに登録しました');
+    resetForm();
+  } catch(e) {
+    showToast('エラー。再試行してください');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '✅ シートに登録する';
+  }
+}
+
+function resetForm() {
+  ['itemName','itemCode','otherFee','memo','purchasePrice'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('purchaseSource').value = '';
+  document.getElementById('previewImg').style.display = 'none';
+  document.getElementById('purchaseDate').value = new Date().toISOString().split('T')[0];
+  updateConditionOptions();
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+</script>
+</body>
+</html>
